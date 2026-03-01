@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Street Racer Duel – Advanced</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: none;
+    }
+    body {
+      margin: 0;
+      background: #050710;
+      color: #fff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #container {
+      position: relative;
+      width: 960px;
+      max-width: 100vw;
+      height: 540px;
+      max-height: 100vh;
+      overflow: hidden;
+      border: 2px solid #444;
+      background: #000;
+      touch-action: none; /* important for touch drag */
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+    }
+
+    /* Start / Home screen */
+    #startScreen {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at top, rgba(0,0,0,0.4), rgba(0,0,0,0.9)),
+        linear-gradient(0deg, #101626 0, #050710 50%, #020309 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      z-index: 5;
+    }
+    #title {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-shadow:
+        0 0 10px #0af,
+        0 0 20px rgba(0, 160, 255, 0.7);
+    }
+    #subtitle {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+    #difficultyLabel {
+      margin-top: 4px;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      opacity: 0.85;
+    }
+    #difficultyButtons {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .difficulty-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #555;
+      background: radial-gradient(circle at top, #262b3a 0, #111422 60%);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease,
+                  background 0.12s ease, border-color 0.12s ease;
+    }
+    .difficulty-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 10px rgba(0, 160, 255, 0.4);
+      border-color: #0af;
+    }
+    .difficulty-btn.active {
+      background: linear-gradient(135deg, #0af, #07f);
+      box-shadow: 0 0 12px rgba(0, 160, 255, 0.9);
+      border-color: #0af;
+    }
+    #playButton {
+      margin-top: 10px;
+      padding: 12px 42px;
+      font-size: 20px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #1fd955, #38f17f);
+      color: #041006;
+      cursor: pointer;
+      box-shadow:
+        0 0 14px rgba(56, 241, 127, 0.9),
+        0 0 30px rgba(0, 0, 0, 0.8);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 700;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    #playButton:active {
+      transform: scale(0.97);
+      box-shadow: 0 0 6px rgba(56, 241, 127, 1);
+    }
+    #infoBox {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      text-align: left;
+      max-width: 80%;
+      line-height: 1.45;
+    }
+    #infoBox b {
+      color: #0af;
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      text-shadow: 1px 1px 2px #000;
+      pointer-events: none;
+      z-index: 2;
+    }
+    #hudLeft, #hudRight {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .playerBadge {
+      border-color: #0af;
+      color: #7fd8ff;
+    }
+    .botBadge {
+      border-color: #f44;
+      color: #ffb4b4;
+    }
+    #lapBarContainer {
+      position: relative;
+      width: 220px;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    #lapBarFill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #0af, #24e4ff, #42ffac);
+      box-shadow: 0 0 10px rgba(36, 228, 255, 0.9);
+    }
+    #difficultyDisplay,
+    #speedDisplay,
+    #timerDisplay,
+    #lapDisplay {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    /* Center message (win/lose) */
+    #centerMessage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 26px;
+      text-align: center;
+      text-shadow: 2px 2px 4px #000;
+      pointer-events: none;
+      white-space: pre-line;
+      z-index: 3;
+      padding: 0 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div id="hudLeft">
+        <div class="badge playerBadge">You (Blue)</div>
+        <div class="badge botBadge">Bot (Red)</div>
+        <div id="difficultyDisplay" class="badge">Difficulty: Easy</div>
+        <div id="speedDisplay" class="badge">Speed: 0</div>
+      </div>
+      <div id="hudRight">
+        <div id="lapDisplay" class="badge">Lap: 1 / 5</div>
+        <div id="timerDisplay" class="badge">Time: 0.0s</div>
+        <span>Lap Progress</span>
+        <div id="lapBarContainer">
+          <div id="lapBarFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="centerMessage"></div>
+
+    <!-- Start screen -->
+    <div id="startScreen">
+      <div id="title">Street Racer Duel</div>
+      <div id="subtitle">Race a bot through neon city streets. First to finish wins.</div>
+
+      <div id="difficultyLabel">Select Difficulty</div>
+      <div id="difficultyButtons">
+        <button class="difficulty-btn active" data-level="easy">Easy</button>
+        <button class="difficulty-btn" data-level="medium">Medium</button>
+        <button class="difficulty-btn" data-level="hard">Hard</button>
+      </div>
+
+      <button id="playButton">Start Race</button>
+
+      <div id="infoBox">
+        <b>Controls:</b> A / D or ← / → to steer left/right.<br />
+        Drag left/right to steer. Drag up/down to move your car from bottom to top of the screen.<br />
+        Slipstream behind the bot to gain speed. Avoid the walls to stay fast.<br />
+        The bot is easier to beat now – but still tries to stay competitive!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /********************
+     * Canvas / DOM
+     ********************/
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    canvas.width = 960;
+    canvas.height = 540;
+
+    const container = document.getElementById("container");
+    const startScreen = document.getElementById("startScreen");
+    const playButton = document.getElementById("playButton");
+    const difficultyButtons = Array.from(
+      document.querySelectorAll(".difficulty-btn")
+    );
+    const difficultyDisplay = document.getElementById("difficultyDisplay");
+    const speedDisplay = document.getElementById("speedDisplay");
+    const centerMessage = document.getElementById("centerMessage");
+    const lapBarFill = document.getElementById("lapBarFill");
+    const lapDisplay = document.getElementById("lapDisplay");
+    const timerDisplay = document.getElementById("timerDisplay");
+
+    /********************
+     * Game configuration
+     ********************/
+    const LAPS = 5;
+    const LAP_LENGTH = 6500;
+    const BASE_CAMERA_Y = canvas.height * 0.65;
+
+    let cameraYOffset = 0;
+    let difficulty = "easy";
+    let gameRunning = false;
+    let gameOver = false;
+
+    const keys = { left: false, right: false };
+
+    // Pointer/drag control state
+    let isPointerDown = false;
+    let pointerWorldX = null;
+    let pointerScreenY = null;
+
+    const track = {
+      x: 300,
+      width: 360,
+      laneCount: 2,
+      laneWidth: 360 / 2,
+    };
+
+    /********************
+     * Entities
+     ********************/
+    const player = {
+      worldX: 480,
+      width: 40,
+      height: 80,
+      color: "#0af",
+      baseSpeed: 7.5,
+      maxSpeed: 18,
+      speed: 7.5,
+      lateralVel: 0,
+      edgeHitTimer: 0,
+      lap: 1,
+      totalDistance: 0,
+    };
+
+    const bot = {
+      worldX: 480,
+      width: 40,
+      height: 80,
+      color: "#ff4545",
+      baseSpeed: 6.5,
+      maxSpeed: 15.5,
+      speed: 6.5,
+      lateralVel: 0,
+      targetLaneOffset: 80,
+      aiTimer: 0,
+      lap: 1,
+      totalDistance: 0,
+      aggression: 0.7,
+    };
+
+    // Race state
+    let raceProgress = 0;
+    let raceTime = 0;
+
+    /********************
+     * Helpers
+     ********************/
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function setDifficulty(level) {
+      difficulty = level;
+      difficultyButtons.forEach((btn) =>
+        btn.classList.toggle("active", btn.dataset.level === level)
+      );
+
+      if (difficulty === "easy") {
+        player.baseSpeed = 7.4;
+        player.maxSpeed = 18;
+        bot.baseSpeed = 6.3;
+        bot.maxSpeed = 14.8;
+        bot.aggression = 0.5;
+      } else if (difficulty === "medium") {
+        player.baseSpeed = 7.6;
+        player.maxSpeed = 18;
+        bot.baseSpeed = 6.8;
+        bot.maxSpeed = 15.5;
+        bot.aggression = 0.8;
+      } else {
+        player.baseSpeed = 7.8;
+        player.maxSpeed = 18.5;
+        bot.baseSpeed = 7.6;
+        bot.maxSpeed = 16.2;
+        bot.aggression = 1.0;
+      }
+
+      difficultyDisplay.textContent =
+        "Difficulty: " + difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+    }
+
+    difficultyButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setDifficulty(btn.dataset.level);
+      });
+    });
+
+    /********************
+     * Input handling
+     ********************/
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+        keys.left = true;
+      }
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+        keys.right = true;
+      }
+      if (e.key === " " && gameOver) {
+        startRace();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+        keys.left = false;
+      }
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+        keys.right = false;
+      }
+    });
+
+    function getPointerPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      let clientX, clientY;
+
+      if (evt.touches && evt.touches.length > 0) {
+        clientX = evt.touches[0].clientX;
+        clientY = evt.touches[0].clientY;
+      } else {
+        clientX = evt.clientX;
+        clientY = evt.clientY;
+      }
+
+      const xRatio = (clientX - rect.left) / rect.width;
+      const yRatio = (clientY - rect.top) / rect.height;
+
+      return {
+        x: xRatio * canvas.width,
+        y: yRatio * canvas.height,
+      };
+    }
+
+    function pointerDown(evt) {
+      evt.preventDefault();
+      isPointerDown = true;
+      const p = getPointerPos(evt);
+      pointerWorldX = p.x;
+      pointerScreenY = p.y;
+    }
+
+    function pointerMove(evt) {
+      if (!isPointerDown) return;
+      evt.preventDefault();
+      const p = getPointerPos(evt);
+      pointerWorldX = p.x;
+      pointerScreenY = p.y;
+    }
+
+    function pointerUp(evt) {
+      evt.preventDefault();
+      isPointerDown = false;
+      pointerWorldX = null;
+      pointerScreenY = null;
+    }
+
+    // Mouse on canvas
+    canvas.addEventListener("mousedown", pointerDown);
+    window.addEventListener("mousemove", pointerMove);
+    window.addEventListener("mouseup", pointerUp);
+
+    // Touch on container (bigger hit area, more reliable on mobile)
+    container.addEventListener("touchstart", pointerDown, { passive: false });
+    container.addEventListener("touchmove", pointerMove, { passive: false });
+    container.addEventListener("touchend", pointerUp, { passive: false });
+    container.addEventListener("touchcancel", pointerUp, { passive: false });
+
+    /********************
+     * Race control
+     ********************/
+    function resetRace() {
+      player.worldX = track.x + track.width * 0.25;
+      player.speed = player.baseSpeed;
+      player.lateralVel = 0;
+      player.edgeHitTimer = 0;
+      player.lap = 1;
+      player.totalDistance = 0;
+
+      bot.worldX = track.x + track.width * 0.75;
+      bot.speed = bot.baseSpeed;
+      bot.lateralVel = 0;
+      bot.aiTimer = 0;
+      bot.lap = 1;
+      bot.totalDistance = 0;
+
+      raceProgress = 0;
+      raceTime = 0;
+      cameraYOffset = 0;
+
+      lapBarFill.style.width = "0%";
+      lapDisplay.textContent = `Lap: 1 / ${LAPS}`;
+      timerDisplay.textContent = "Time: 0.0s";
+      centerMessage.textContent = "";
+      gameOver = false;
+    }
+
+    function startRace() {
+      setDifficulty(difficulty);
+      resetRace();
+      startScreen.style.display = "none";
+      gameRunning = true;
+    }
+
+    playButton.addEventListener("click", startRace);
+
+    /********************
+     * Physics / updates
+     ********************/
+    function updatePlayer(dt) {
+      const moveLeftKey = keys.left;
+      const moveRightKey = keys.right;
+      const lateralAccel = 1.5 * dt;
+
+      if (moveLeftKey) {
+        player.lateralVel -= lateralAccel;
+      } else if (moveRightKey) {
+        player.lateralVel += lateralAccel;
+      } else {
+        player.lateralVel *= 0.9;
+      }
+
+      if (pointerWorldX !== null) {
+        const dx = pointerWorldX - player.worldX;
+        player.lateralVel += dx * 0.004 * dt;
+      }
+
+      const maxLat = 1.8;
+      player.lateralVel = clamp(player.lateralVel, -maxLat, maxLat);
+      player.worldX += player.lateralVel * 10;
+
+      const leftBound = track.x + player.width / 2 + 5;
+      const rightBound = track.x + track.width - player.width / 2 - 5;
+
+      let hitEdge = false;
+      if (player.worldX < leftBound) {
+        player.worldX = leftBound;
+        hitEdge = true;
+      }
+      if (player.worldX > rightBound) {
+        player.worldX = rightBound;
+        hitEdge = true;
+      }
+
+      // Pointer vertical → full-screen offset
+      if (pointerScreenY !== null) {
+        const normY = pointerScreenY / canvas.height; // 0 top, 1 bottom
+        const targetOffset = (normY - 0.5) * canvas.height * 0.9;
+        cameraYOffset += (targetOffset - cameraYOffset) * 0.2;
+      } else {
+        cameraYOffset *= 0.9;
+      }
+
+      const behindBot = bot.totalDistance > player.totalDistance &&
+                        bot.totalDistance - player.totalDistance < 120;
+      const sameLaneApprox = Math.abs(bot.worldX - player.worldX) < 45;
+      let targetSpeed = player.baseSpeed + 1.5;
+
+      if (hitEdge) {
+        targetSpeed -= 2.0;
+      }
+
+      if (behindBot && sameLaneApprox) {
+        targetSpeed += 1.8;
+      }
+
+      const accel = 0.08 * dt;
+      player.speed += (targetSpeed - player.speed) * accel;
+      player.speed = clamp(player.speed, 4, player.maxSpeed);
+
+      if (hitEdge) {
+        player.edgeHitTimer = 0.2;
+      } else if (player.edgeHitTimer > 0) {
+        player.edgeHitTimer -= dt / 60;
+        if (player.edgeHitTimer < 0) player.edgeHitTimer = 0;
+      }
+
+      player.totalDistance += player.speed * dt;
+      const prevLap = player.lap;
+      player.lap = Math.floor(player.totalDistance / LAP_LENGTH) + 1;
+      if (player.lap > LAPS) player.lap = LAPS;
+
+      if (player.lap !== prevLap && player.lap <= LAPS) {
+        lapDisplay.textContent = `Lap: ${player.lap} / ${LAPS}`;
+      }
+
+      const lapDistance = player.totalDistance % LAP_LENGTH;
+      raceProgress = clamp(lapDistance / LAP_LENGTH, 0, 1);
+      lapBarFill.style.width = (raceProgress * 100).toFixed(1) + "%";
+
+      speedDisplay.textContent = "Speed: " + player.speed.toFixed(1);
+    }
+
+    function updateBot(dt) {
+      bot.aiTimer += dt;
+
+      const baseCenter = track.x + track.width / 2;
+      const distanceGap = player.totalDistance - bot.totalDistance;
+
+      const thinkInterval = difficulty === "hard" ? 40 : 60;
+      if (bot.aiTimer > thinkInterval) {
+        bot.aiTimer = 0;
+
+        const closeInDistance = Math.abs(distanceGap) < 200;
+        const ahead = distanceGap < 0;
+
+        if (closeInDistance) {
+          const side = player.worldX < baseCenter ? 1 : -1;
+          bot.targetLaneOffset = side * 70 * bot.aggression;
+        } else if (ahead) {
+          bot.targetLaneOffset =
+            (player.worldX < baseCenter ? -1 : 1) * 50 * bot.aggression;
+        } else {
+          bot.targetLaneOffset = (Math.random() > 0.5 ? 1 : -1) * 70;
+        }
+
+        if (ahead && distanceGap < -200) {
+          bot.baseSpeed -= 0.5;
+        } else if (!ahead && distanceGap > 150) {
+          bot.baseSpeed += 0.3;
+        }
+
+        const maxByDiff = difficulty === "hard" ? 16.2 : 15.5;
+        const minByDiff = 6.0;
+        bot.baseSpeed = clamp(bot.baseSpeed, minByDiff, maxByDiff);
+      }
+
+      const targetX = baseCenter + bot.targetLaneOffset;
+      const diffX = targetX - bot.worldX;
+      bot.lateralVel += diffX * 0.0025 * dt;
+      bot.lateralVel *= 0.9;
+      bot.worldX += bot.lateralVel * 13;
+
+      const leftBound = track.x + bot.width / 2 + 4;
+      const rightBound = track.x + track.width - bot.width / 2 - 4;
+      bot.worldX = clamp(bot.worldX, leftBound, rightBound);
+
+      let targetSpeed = bot.baseSpeed;
+
+      if (distanceGap < -500) {
+        targetSpeed -= (difficulty === "hard" ? 0.5 : 0.8);
+      } else if (distanceGap > 400) {
+        targetSpeed += 0.4;
+      } else if (Math.abs(distanceGap) < 80) {
+        targetSpeed += 0.3 * bot.aggression;
+      }
+
+      const accel = 0.07 * dt;
+      bot.speed += (targetSpeed - bot.speed) * accel;
+      bot.speed = clamp(bot.speed, 5, bot.maxSpeed);
+
+      bot.totalDistance += bot.speed * dt;
+      bot.lap = Math.floor(bot.totalDistance / LAP_LENGTH) + 1;
+      if (bot.lap > LAPS) bot.lap = LAPS;
+    }
+
+    function resolveCarCollision(dt) {
+      const cameraYWorld = player.totalDistance;
+      const cameraY = BASE_CAMERA_Y + cameraYOffset;
+
+      const playerScreenX = player.worldX;
+      const playerScreenY = cameraY - (player.totalDistance - cameraYWorld);
+
+      const botScreenX = bot.worldX;
+      const botScreenY = cameraY - (bot.totalDistance - cameraYWorld);
+
+      const pHalfW = player.width / 2;
+      const pHalfH = player.height / 2;
+      const bHalfW = bot.width / 2;
+      const bHalfH = bot.height / 2;
+
+      const pLeft   = playerScreenX - pHalfW;
+      const pRight  = playerScreenX + pHalfW;
+      const pTop    = playerScreenY - pHalfH;
+      const pBottom = playerScreenY + pHalfH;
+
+      const bLeft   = botScreenX - bHalfW;
+      const bRight  = botScreenX + bHalfW;
+      const bTop    = botScreenY - bHalfH;
+      const bBottom = botScreenY + bHalfH;
+
+      const overlapX = Math.min(pRight, bRight) - Math.max(pLeft, bLeft);
+      const overlapY = Math.min(pBottom, bBottom) - Math.max(pTop, bTop);
+
+      if (overlapX > 0 && overlapY > 0) {
+        const pushX = overlapX / 2;
+
+        if (playerScreenX < botScreenX) {
+          player.worldX -= pushX;
+          bot.worldX += pushX;
+        } else {
+          player.worldX += pushX;
+          bot.worldX -= pushX;
+        }
+
+        const pushY = (overlapY / 2) * 0.2;
+        if (player.totalDistance < bot.totalDistance) {
+          player.totalDistance -= pushY;
+          bot.totalDistance += pushY;
+        } else {
+          player.totalDistance += pushY;
+          bot.totalDistance -= pushY;
+        }
+
+        player.speed *= 0.97;
+        bot.speed *= 0.98;
+
+        const leftBoundP = track.x + player.width / 2 + 5;
+        const rightBoundP = track.x + track.width - player.width / 2 - 5;
+        player.worldX = clamp(player.worldX, leftBoundP, rightBoundP);
+
+        const leftBoundB = track.x + bot.width / 2 + 4;
+        const rightBoundB = track.x + track.width - bot.width / 2 - 4;
+        bot.worldX = clamp(bot.worldX, leftBoundB, rightBoundB);
+      }
+    }
+
+    function updateRaceTime(dt) {
+      raceTime += dt / 60;
+      timerDisplay.textContent = "Time: " + raceTime.toFixed(1) + "s";
+    }
+
+    function checkWinConditions() {
+      if (gameOver) return;
+
+      const playerFinished = player.lap >= LAPS &&
+        player.totalDistance >= LAPS * LAP_LENGTH;
+      const botFinished = bot.lap >= LAPS &&
+        bot.totalDistance >= LAPS * LAP_LENGTH;
+
+      if (!playerFinished && !botFinished) return;
+
+      gameOver = true;
+      gameRunning = false;
+
+      const diff = player.totalDistance - bot.totalDistance;
+
+      if (playerFinished && botFinished) {
+        if (diff > 20) {
+          centerMessage.textContent =
+            "Photo Finish!\nYou just beat the bot.\n\nPress SPACE or refresh to race again.";
+        } else if (diff < -20) {
+          centerMessage.textContent =
+            "Photo Finish!\nThe bot barely beats you.\n\nPress SPACE or refresh to race again.";
+        } else {
+          centerMessage.textContent =
+            "Exact Tie?!\nYou both hit the line together.\n\nPress SPACE or refresh to race again.";
+        }
+      } else if (playerFinished) {
+        centerMessage.textContent =
+          "You Win!\nYou finished all laps first.\n\nPress SPACE or refresh to race again.";
+      } else {
+        centerMessage.textContent =
+          "Bot Wins!\nIt finished all laps before you.\n\nPress SPACE or refresh to try again.";
+      }
+    }
+
+    /********************
+     * Main update / render
+     ********************/
+    function update(delta) {
+      if (!gameRunning || gameOver) return;
+
+      const dt = delta / 16.67;
+
+      updatePlayer(dt);
+      updateBot(dt);
+      resolveCarCollision(dt);
+      updateRaceTime(dt);
+      checkWinConditions();
+    }
+
+    function drawRoad() {
+      const cameraYWorld = player.totalDistance;
+      const cameraY = BASE_CAMERA_Y + cameraYOffset;
+
+      const grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grd.addColorStop(0, "#050814");
+      grd.addColorStop(0.4, "#050814");
+      grd.addColorStop(1, "#000000");
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, track.x, canvas.height);
+      ctx.fillRect(
+        track.x + track.width,
+        0,
+        canvas.width - (track.x + track.width),
+        canvas.height
+      );
+
+      const roadGradient = ctx.createLinearGradient(
+        track.x, 0,
+        track.x + track.width, 0
+      );
+      roadGradient.addColorStop(0, "#111111");
+      roadGradient.addColorStop(0.5, "#1b1b1b");
+      roadGradient.addColorStop(1, "#111111");
+
+      ctx.fillStyle = roadGradient;
+      ctx.fillRect(track.x, 0, track.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([20, 20]);
+
+      for (let i = 1; i < track.laneCount; i++) {
+        const laneX = track.x + (track.width / track.laneCount) * i;
+        ctx.beginPath();
+        const offset = (cameraYWorld % (canvas.height * 2));
+        ctx.moveTo(laneX, -canvas.height + offset);
+        ctx.lineTo(laneX, canvas.height * 2 + offset);
+        ctx.stroke();
+      }
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(0, 160, 255, 0.65)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(track.x + 2, 0);
+      ctx.lineTo(track.x + 2, canvas.height);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(track.x + track.width - 2, 0);
+      ctx.lineTo(track.x + track.width - 2, canvas.height);
+      ctx.stroke();
+
+      const finishWorldY = LAPS * LAP_LENGTH;
+      const finishScreenY = cameraY - (finishWorldY - cameraYWorld);
+
+      if (finishScreenY > -100 && finishScreenY < canvas.height + 100) {
+        const lineHeight = 14;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(track.x, finishScreenY - lineHeight / 2, track.width, lineHeight);
+        ctx.clip();
+
+        const squareSize = 14;
+        for (let x = track.x; x < track.x + track.width; x += squareSize) {
+          for (let y = finishScreenY - lineHeight; y < finishScreenY + lineHeight; y += squareSize) {
+            const isDark = ((Math.floor(x / squareSize) + Math.floor(y / squareSize)) % 2) === 0;
+            ctx.fillStyle = isDark ? "#222" : "#fff";
+            ctx.fillRect(x, y, squareSize, squareSize);
+          }
+        }
+
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.8)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(track.x, finishScreenY - lineHeight / 2);
+        ctx.lineTo(track.x + track.width, finishScreenY - lineHeight / 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(track.x, finishScreenY + lineHeight / 2);
+        ctx.lineTo(track.x + track.width, finishScreenY + lineHeight / 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawCar(entity, isPlayer = false) {
+      const cameraYWorld = player.totalDistance;
+      const cameraY = BASE_CAMERA_Y + cameraYOffset;
+
+      const screenX = entity.worldX;
+      const screenY = cameraY - (entity.totalDistance - cameraYWorld);
+
+      ctx.save();
+      ctx.translate(screenX, screenY);
+
+      const latVel = entity.lateralVel;
+      ctx.rotate(latVel * 0.15);
+
+      let bodyColor = entity.color;
+      if (isPlayer && player.edgeHitTimer > 0) {
+        bodyColor = "#fff";
+      }
+
+      ctx.fillStyle = bodyColor;
+      ctx.shadowColor = entity.color;
+      ctx.shadowBlur = 15;
+      ctx.fillRect(-entity.width / 2, -entity.height / 2, entity.width, entity.height);
+
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = "#0b0f1a";
+      ctx.fillRect(
+        -entity.width / 2 + 6,
+        -entity.height / 2 + 10,
+        entity.width - 12,
+        entity.height - 26
+      );
+
+      ctx.fillStyle = "#fdf7c0";
+      ctx.fillRect(-entity.width / 2 + 4, -entity.height / 2 - 4, 10, 6);
+      ctx.fillRect(entity.width / 2 - 14, -entity.height / 2 - 4, 10, 6);
+
+      ctx.fillStyle = "#ff4545";
+      ctx.fillRect(-entity.width / 2 + 5, entity.height / 2 - 4, 8, 4);
+      ctx.fillRect(entity.width / 2 - 13, entity.height / 2 - 4, 8, 4);
+
+      ctx.restore();
+    }
+
+    function loop(timestamp) {
+      if (!loop.last) loop.last = timestamp;
+      const delta = timestamp - loop.last;
+      loop.last = timestamp;
+
+      update(delta);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawRoad();
+      drawCar(bot, false);
+      drawCar(player, true);
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
